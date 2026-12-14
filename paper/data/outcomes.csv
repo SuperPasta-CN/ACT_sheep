@@ -1,0 +1,7 @@
+recording,source,frames,verdict,frame_evidence,description
+R0,rollout,299,placed,149 178 245 265 298,Toy lifted and released in basket. Gripper withdraws and toy remains inside.
+R1,rollout1,220,miss,119 159 219,Toy lifted but ends beside the basket after the gripper leaves.
+R2,rollout2,101,unresolved,91 100,Recording ends during closure at the toy. No settled placement is visible.
+R3,rollout3,201,unresolved,164 197 200,Toy reaches rim. Recording ends with the gripper still overlapping the toy.
+R4,rollout4,237,miss,172 193 236,Gripper withdraws while toy stays on table. No sustained transport is visible.
+R5,rollout5,248,placed,157 202 247,Torso supported inside basket and gripper clear. Head projects over rim.

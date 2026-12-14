@@ -1,0 +1,211 @@
+\documentclass[10pt,letterpaper]{article}
+\usepackage[margin=1.01in,top=0.95in,bottom=0.95in,headheight=15pt,headsep=14pt,footskip=24pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,graphicx,xcolor,caption,microtype,tikz}
+\usepackage{hyperref}
+\definecolor{ink}{HTML}{172B36}
+\definecolor{teal}{HTML}{006B69}
+\definecolor{rust}{HTML}{B2431E}
+\definecolor{slate}{HTML}{485D6B}
+\definecolor{gridline}{HTML}{D3DFE1}
+\hypersetup{colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal,
+  pdftitle={What Transfers in Action Chunking? A Single-Arm Study of Plush-Toy Placement},
+  pdfauthor={Anonymous Authors}}
+\urlstyle{same}
+\captionsetup{hypcap=false,font=small,labelfont={sf,bf,color=teal},labelsep=period,
+  justification=raggedright,singlelinecheck=false,skip=5pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4.5pt plus 0.4pt minus 0.4pt}
+\setlength{\emergencystretch}{1.5em}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\renewcommand{\arraystretch}{1.14}
+\linespread{1.04}
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{0pt}{-9pt plus -1pt minus -1pt}{3pt}
+  {\sffamily\bfseries\large\color{ink}}}
+\renewcommand\subsection{\@startsection{subsection}{2}{0pt}{-6pt}{1.5pt}
+  {\sffamily\bfseries\normalsize\color{teal}}}
+\def\ps@study{\def\@oddhead{\vbox{\hbox to\textwidth{\sffamily\footnotesize\color{slate}
+  ACTION CHUNKING \quad / \quad SO-101 \hfill ROBOT LEARNING \enspace $\cdot$ \enspace WORKSHOP PAPER}
+  \vskip4pt\color{gridline}\hrule height .55pt}}\let\@evenhead\@oddhead
+  \def\@oddfoot{\hfil\sffamily\small\color{slate}\thepage\hfil}\let\@evenfoot\@oddfoot}
+\makeatother
+\pagestyle{study}
+\raggedbottom
+\newcommand{\lead}[1]{\textbf{#1.}\ }
+\newcommand{\degm}{\ensuremath{^{\circ}}}
+\newcommand{\cellimg}[2]{\includegraphics[width=#1\linewidth]{figures/#2.jpg}}
+\newcommand{\capline}[1]{{\sffamily\footnotesize\bfseries\color{slate}#1}}
+\newcommand{\authorline}{Anonymous Authors}
+\begin{document}
+\color{ink}
+\begin{center}
+{\sffamily\bfseries\fontsize{21}{24}\selectfont What Transfers in Action Chunking?\par}
+{\sffamily\fontsize{14}{17}\selectfont A Single-Arm Study of Plush-Toy Placement\par}
+\vspace{3pt}{\normalsize\authorline}
+\end{center}
+\begin{minipage}{\linewidth}
+\small
+\textbf{\sffamily\color{teal}Abstract.}
+A gripper can close, lift a toy, and reopen beside the basket. How much of this task can we evaluate from action prediction alone? We audit an Action Chunking Transformer (ACT) trained on 50 two-camera demonstrations with a single SO-101 arm. We compare its predictions with a simple forecast that repeats the measured pose for 100 steps. On training demonstrations, ACT reduces mean absolute arm error from 21.38\degm{} to 3.69\degm. On four earlier demonstrations of the same task, it increases arm error from 17.34\degm{} to 21.69\degm{} while reducing gripper error from 25.51 to 18.96 opening units. These opposite rankings hold in each of the four episodes. Separately, six archived robot recordings show two confirmed placements, two misses, and two unresolved endings. Both misses exhibit a closing and reopening cycle. The results motivate reporting arm and gripper errors separately, checking them against pose persistence, and verifying placement after withdrawal.
+\end{minipage}
+
+\section{Introduction}
+Picking up a soft toy gives a visually convincing but incomplete demonstration of a manipulation policy. The toy deforms around the fingers, its body can obscure the basket rim, and a few centimeters at release can change the outcome. For the same reasons, a single error averaged over an entire trajectory obscures which part of the skill transfers to a different recording session.
+
+\begin{minipage}{\linewidth}
+\centering
+\setlength{\tabcolsep}{1.2pt}
+\begin{tabular}{@{}ccccc@{}}
+\capline{Setup $\cdot$ 0}&\capline{Reach $\cdot$ 149}&\capline{Lift $\cdot$ 178}&\capline{Release $\cdot$ 245}&\capline{Clear $\cdot$ 298}\\[-1pt]
+\cellimg{.194}{r0-top-0}&\cellimg{.194}{r0-top-149}&\cellimg{.194}{r0-top-178}&\cellimg{.194}{r0-top-245}&\cellimg{.194}{r0-top-298}\\[-2pt]
+\cellimg{.194}{r0-wrist-0}&\cellimg{.194}{r0-wrist-149}&\cellimg{.194}{r0-wrist-178}&\cellimg{.194}{r0-wrist-245}&\cellimg{.194}{r0-wrist-298}
+\end{tabular}
+\captionof{figure}{\textbf{One verified transfer (R0).} Each column pairs the overhead and wrist images at the same recorded frame index. The wrist view shows contact with the plush toy. The overhead view establishes that it remains in the basket once the fingers move away.}\label{fig:paired}
+\end{minipage}
+
+ACT predicts a sequence of future actions from a current observation~\cite{zhao}. This gives an inexpensive offline diagnostic. We can compare an entire proposed motion with the recorded targets without operating the robot. However, demonstrations differ in timing and a valid lift may follow several paths. Prior work studies how data collection affects imitation learning~\cite{mandlekar} and how execution can move a policy outside the states visited by its demonstrator~\cite{ross}.
+
+We ask two concrete questions. First, where does ACT predict human targets more accurately than repeating the current pose? Second, what evidence distinguishes a successful transfer from an apparently plausible gripper trace? We study the first question with paired forecasts and the second with a separate visual audit. Each comparison uses recordings already available from a small single-task deployment.
+
+\lead{Scope}Our contribution is an evaluation procedure for an existing policy. Both forecasts start from the same measured pose. We weight episodes equally and retain recordings with ambiguous endings. The accompanying source archive includes per-window scores, opening traces, visual labels and plotting code. A reader can change the aggregation rule or event thresholds without operating a robot.
+\newpage
+
+\section{System and evaluation design}
+\subsection{Physical task and demonstrations}
+A human operator uses an SO-101 leader to drive one SO-101 follower~\cite{so}. The follower has five arm joints and a gripper. It must lift a plush sheep from a tabletop and deposit it in a woven basket. A fixed overhead camera captures relative positions. A wrist camera shows the contact region. The visual observations are RGB frames at $1280\times720$ pixels per camera. The recording configuration specifies 30 frames per second.
+
+The training archive contains 50 episodes, totaling 16,515 frames, with a median length of 311.5 frames and a range of 220--576. All 50 enter training. Four additional episodes from two earlier collections have the same task description and state ordering. They span 453--900 frames. No exact concatenated state--action row occurs in both groups, although this check cannot establish statistical independence. We treat the earlier recordings as a small distribution-shift probe. They were available during analysis and do not constitute a prospective test set.
+
+\subsection{Policy and optimization}
+At index $t$ the policy observes $o_t=(I^{\rm wrist}_t,I^{\rm top}_t,q_t)$, with five angles in degrees and one calibrated opening in $q_t\in\mathbb{R}^{6}$. Its output is a chunk of 100 six-dimensional absolute position targets. A shared ImageNet-initialized ResNet-18~\cite{he} extracts visual features. The transformer uses width 512, eight heads, four encoder layers, one decoder layer, feed-forward width 3,200, and dropout 0.1. The conditional variational encoder has four layers and a 32-dimensional latent variable~\cite{zhao,kingma}.
+
+Let $\tilde a$ denote normalized targets, $m_j$ indicate valid, unpadded steps, and $Q_\phi$ denote the learned posterior. For a single example the training objective has the form
+\begin{equation}
+\mathcal L =
+\frac{\sum_{j=0}^{99}m_j \lVert\hat{\tilde a}_{t+j}-\tilde a_{t+j}\rVert_1}
+{6\sum_{j=0}^{99}m_j}
++10\,D_{\rm KL}\!\left(Q_\phi(z\mid q_t,\tilde a_{t:t+99})\,\|\,\mathcal N(0,I)\right).
+\end{equation}
+The implementation pools valid elements within a batch and averages the KL term over examples. We use AdamW~\cite{adamw}, a batch size of four, weight decay $10^{-4}$, and learning rates $10^{-5}$ for the backbone and $5\times10^{-6}$ elsewhere. Training uses MPS on a Mac mini M4 with 16\,GB of unified memory. The final log reports 50,000 updates, 12.11 equivalent passes and training loss 0.123. There was no validation split. At inference the latent is zero, temporal ensembling is off, and ACT consumes the full chunk before replanning. The nominal horizon is $100/30=3.33$ seconds. Actual time between commands can vary.
+
+\subsection{Paired offline forecasts}
+For each episode, take non-overlapping windows starting at $t=0,100,\ldots$ with $t+100\leq\min(T,500)$. The cap limits the contribution of long, relatively idle recordings. Each query uses only the two images and measured state at its start. We reset ACT between queries and invert output normalization. The persistence forecast sets $\hat a_{t+j}=q_t$ for every $j$. This offline reference would never transport the toy by itself.
+
+For $H\in\{10,100\}$, we compare the same chunk prefix to the recorded human commands. The errors for the arm and gripper are
+\begin{equation}
+ E_{\rm arm}(H)=\frac{1}{5H}\sum_{j=0}^{H-1}\sum_{k=1}^{5}
+ |\hat a_{t+j,k}-a_{t+j,k}|,\qquad
+ E_{\rm grip}(H)=\frac{1}{H}\sum_{j=0}^{H-1}|\hat a_{t+j,6}-a_{t+j,6}|.
+\end{equation}
+We average windows within each episode, then average episodes equally within each collection group. Gripper values are in opening units on a 0--100 scale. We score raw denormalized predictions before mechanical limits. A ten-step score evaluates a prefix of the same forecast, with no change to the policy.
+\newpage
+\section{Offline results}
+\lead{The two output channels give different answers}The final checkpoint covers 139 training windows and 19 earlier windows. On 100-step arm forecasts it improves on persistence in all 50 training episodes, but in none of the four earlier episodes. For gripper forecasts, it wins in all 54. Figure~\ref{fig:scatter} shows the paired errors. Each point answers a within-episode question, independent of the number of windows in other episodes.
+
+\begin{minipage}{\linewidth}
+\centering
+\begin{minipage}[t]{.48\linewidth}\centering
+\capline{A\quad Arm MAE (degrees)}\par
+\input{figures/arm.tex}
+\end{minipage}\hfill
+\begin{minipage}[t]{.48\linewidth}\centering
+\capline{B\quad Gripper MAE (opening units)}\par
+\input{figures/grip.tex}
+\end{minipage}
+\par{\small\sffamily\textcolor{teal}{$\bullet$ Training episodes ($n=50$)}\qquad
+\textcolor{rust}{$\blacklozenge$ Earlier episodes ($n=4$)}}
+\captionof{figure}{\textbf{Prediction error against persistence at 100 steps.} Points below the dashed equality line favor ACT. All four earlier episodes move from above the line for arm angles to below it for gripper opening. The two panels use different units.}\label{fig:scatter}
+\end{minipage}
+
+\begin{minipage}{\linewidth}
+\captionsetup{position=top}
+\captionof{table}{\textbf{Mean absolute errors at 50,000 updates.} Means give each episode equal weight. Bold entries identify lower error within each output and row.}\label{tab:primary}
+\centering\small
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrr rr@{}}
+\toprule
+& &\multicolumn{2}{c}{Arm (degrees)}&\multicolumn{2}{c}{Gripper (units)}\\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+Group & $H$ & Persistence & ACT & Persistence & ACT\\
+\midrule
+Training & 10 & 7.77 & \textbf{3.73} & 11.42 & \textbf{3.82}\\
+Training & 100 & 21.38 & \textbf{3.69} & 16.88 & \textbf{3.35}\\
+Earlier & 10 & \textbf{4.30} & 15.30 & 9.33 & \textbf{9.20}\\
+Earlier & 100 & \textbf{17.34} & 21.69 & 25.51 & \textbf{18.96}\\
+\bottomrule
+\end{tabular*}
+\end{minipage}
+
+\lead{Timing and starting posture matter for interpreting error}At frame 15, wrist flexion exceeds 80\degm{} in all four earlier demonstrations and only one training demonstration. This descriptive threshold was selected after inspecting the data. Removing the first window of every episode leaves the arm ranking unchanged. For the remaining 89 training windows, 100-step errors are 3.61\degm{} for ACT and 18.04\degm{} for persistence. On the remaining 15 earlier windows they are 22.45\degm{} and 16.74\degm{}, respectively. Excluding the initial reach alone therefore cannot account for the reversal.
+
+\subsection{What changes with additional training?}
+Three checkpoints share a smaller panel of 42 windows. The eight training episodes have indices $0,7,\ldots,49$ and contribute 23 windows. All four earlier episodes contribute 19. The matched comparison prevents a change in the sampled episodes from being mistaken for progress in training.
+
+\begin{minipage}{\linewidth}
+\captionsetup{position=top}
+\captionof{table}{\textbf{Matched checkpoint comparison.} Same 100-step metric as Table~\ref{tab:primary}, restricted to the paired panel.}\label{tab:ablation}
+\centering\small
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}rrrrr@{}}
+\toprule
+Updates & Train arm (\degm) & Earlier arm (\degm) & Train gripper & Earlier gripper\\
+\midrule
+15,000 & 6.13 & 22.32 & 6.40 & 19.08\\
+35,000 & 4.54 & 23.24 & 3.84 & 19.06\\
+50,000 & 3.87 & 21.69 & 3.41 & 18.96\\
+\bottomrule
+\end{tabular*}
+\end{minipage}
+
+The training subset improves steadily. Earlier arm error peaks at 35,000 updates and then falls. These four recordings give little evidence for rolling back to an earlier checkpoint. They also provide too little coverage to identify an optimal stopping point.
+\newpage
+
+\section{What the physical recordings establish}
+We reviewed six archived dual-view recordings of the same task. The documented deployment used LeRobot 0.7.0 in episodic mode on Windows with a Core Ultra 7 155H CPU~\cite{rollout}. The R0 command points to \texttt{last}, whose files matched the 50,000-step checkpoint at audit time. The remaining folders share the task label and sensor schema but do not identify the weights. We analyze the recordings as cases, separately from the checkpoint comparison.
+
+\lead{Visual criterion}The basket must support the toy's torso after the fingers have withdrawn, and the toy must remain there through the last available view. Limbs or the head may overhang the rim. We record a miss if the gripper withdraws and the toy remains outside. We leave an ending unresolved when a recording stops before the result can be seen. We sampled 12 frames per camera across each recording and inspected event and terminal frames. The criterion was applied retrospectively.
+
+\begin{minipage}{\linewidth}
+\centering
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}ccc@{}}
+\cellimg{.322}{r0-top-298}&\cellimg{.322}{r1-top-219}&\cellimg{.322}{r2-top-100}\\[-2pt]
+\capline{R0\quad Placed\quad f298}&\capline{R1\quad Outside\quad f219}&\capline{R2\quad Unresolved\quad f100}\\[3pt]
+\cellimg{.322}{r3-top-200}&\cellimg{.322}{r4-top-236}&\cellimg{.322}{r5-top-247}\\[-2pt]
+\capline{R3\quad Unresolved\quad f200}&\capline{R4\quad Outside\quad f236}&\capline{R5\quad Placed\quad f247}
+\end{tabular}
+\captionof{figure}{\textbf{All six endpoints.} R1 lifts the toy but leaves it beside the basket. R4 never visibly transports it. R2 ends at closure. R3 reaches the rim but the gripper still obscures the release. In R5 the torso is supported inside the basket, with the head above the rim. Frame indices start at zero.}\label{fig:end}
+\end{minipage}
+
+\subsection{A close--reopen event cannot certify placement}
+As a diagnostic, we ignore the first 50 frames to exclude initial reconfiguration and look for three ordered observations of measured gripper opening $g$: $g\geq20$, then $g\leq5$, then $g\geq20$. The thresholds were chosen retrospectively. This event occurs in R0, R1, R3, R4, and R5, including both visible misses. Replacing 20 by 15 retains both misses. Raising it to 25 still flags R1. In R5, the first qualifying cycle ends at frame 103, well before the transport seen at frame 157.
+
+\begin{minipage}{\linewidth}
+\centering
+\input{figures/trace.tex}
+\captionof{figure}{\textbf{Two similar events, different outcomes.} Measured opening crosses the reopening threshold at frame 239 in R0 and frame 155 in R1. Dotted lines mark multiples of 100 recorded frames. Frame indices do not measure control latency.}\label{fig:trace}
+\end{minipage}
+
+Two placements are confirmed, two recordings show misses, and two outcomes remain unresolved. The recordings are neither a randomized sample nor a complete log of attempts. Reporting a success probability from these counts would require assumptions about selection and stopping that the archive cannot support.
+\newpage
+
+\section{Discussion}
+\subsection{What persistence tells us}
+A pose forecast can have low error when the operator pauses or holds a grasp. It also has no way to complete the task. Its value is as a reference for how far the command sequence departs from the measured state. On the earlier episodes at ten steps, persistence incurs 4.30\degm{} of error and ACT incurs 15.30\degm. At 100 steps the difference narrows as the demonstrator moves farther from the initial pose. A single aggregate score would obscure both the horizon dependence and the distinct behavior of the gripper.
+
+Differences in the demonstrator's tempo, choice of approach path, camera framing or initial posture can all change the measured error. The archival comparison cannot distinguish these causes. An arm trajectory can follow a feasible alternative path and still differ substantially from the one recorded. Likewise, the gripper advantage does not establish that the fingers meet the toy at the correct location.
+
+\subsection{What to measure in the next experiment}
+A prospective evaluation should reserve entire collection sessions before training and assign object and basket poses across the reachable workspace. Within each pose block, randomize checkpoint order and repeat trials from a measured starting pose. Keep the camera geometry, command limits and execution settings fixed. Declare the withdrawal criterion and treatment of interrupted trials before observing any outcomes. Retain every attempt, including startup faults, while tracking those faults separately from policy failures.
+
+Timing deserves its own measurement. A synchronous policy may wait for the next chunk. A controller can also change a target before transmission. For example, R0's measured opening falls from 42.5 to 2.0 units between frames 150 and 165. A useful follow-up would record the original target, the applied target, the next observed pose and a monotonic timestamp at each command. The present recordings cannot isolate the effect of clipping, timing or communications faults. We make no attribution of success to a particular launcher.
+
+\section{Conclusion}
+For this SO-101 task, the same ACT checkpoint beats pose persistence on gripper opening in every earlier demonstration but loses to it on arm angles in every one. On the physical robot, closing and reopening also describes two distinct misses. A small evaluation can expose these distinctions by pairing forecasts within episodes, retaining separate units and checking where the object rests after the gripper leaves.
+
+\begingroup
+\small
+\setlength{\parskip}{0pt}
+\input{references}
+\endgroup
+\end{document}
